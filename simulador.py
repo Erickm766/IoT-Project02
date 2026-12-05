@@ -50,14 +50,22 @@ def generar_evento():
     elif tipo == "golpe":
         accel = ejes(ruido(3), ruido(3), random.uniform(2.5, 8))
         gyro = ejes(ruido(200), ruido(200), ruido(200))
-        vibracion = 1
+        # Igual que main.py: un golpe se reporta como golpe, no como vibración
     elif tipo == "caida_libre":
         # En caída libre el acelerómetro marca casi 0 g
         accel = ejes(ruido(0.15), ruido(0.15), ruido(0.15))
         gyro = ejes(ruido(150), ruido(150), ruido(150))
     elif tipo == "inclinacion":
-        accel = ejes(random.choice([-1, 1]) * random.uniform(0.7, 0.9), ruido(0.1),
-                     random.uniform(0.45, 0.65))
+        # Más de 25 grados en X, en Y o en ambos (como main.py)
+        eje = random.choice(["x", "y", "ambos"])
+        signo = random.choice([-1, 1])
+        if eje == "x":
+            accel = ejes(signo * random.uniform(0.6, 0.9), ruido(0.1), random.uniform(0.45, 0.8))
+        elif eje == "y":
+            accel = ejes(ruido(0.1), signo * random.uniform(0.6, 0.9), random.uniform(0.45, 0.8))
+        else:
+            accel = ejes(signo * random.uniform(0.5, 0.65), random.choice([-1, 1]) * random.uniform(0.5, 0.65),
+                         random.uniform(0.45, 0.65))
         gyro = ejes(ruido(40), ruido(40), ruido(10))
         inclinacion = 1
 
