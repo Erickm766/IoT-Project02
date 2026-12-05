@@ -155,12 +155,10 @@ Si el ESP32 no tiene Wi-Fi o no pudo sincronizar la hora, `timestamp` va como `n
 
 ## Limitantes
 
-- El MPU6050 se usa **sin soldar los pines**, lo que puede causar mal contacto. No se probaron caídas reales con el sensor.
+- El MPU6050 se usa **sin soldar los pines**, lo que puede causar mal contacto. 
 - No hay módulo GPS: la ruta de cada evento se asigna de forma configurada o simulada.
 - Sin cobertura Wi-Fi, el prototipo no envía datos.
 - Los umbrales no se validaron en condiciones reales de transporte.
-- Un buzzer activo suena siempre con el mismo volumen; los dos sonidos se distinguen por su duración o tipo.
 
 ## Seguridad
 
-**No subir contraseñas ni claves a GitHub.** `esp32/secretos.py` se sube vacío, y los datos del bróker del simulador se leen de variables de entorno.
