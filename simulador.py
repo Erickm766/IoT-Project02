@@ -16,6 +16,11 @@ CANTIDAD = 50                           # mensajes a generar
 PAUSA = 1                               # segundos entre mensajes
 PROB_ERROR = 0.10                       # 10 % de mensajes con problemas
 
+# Modo histórico: genera varios días de golpe, sin esperar, para el reporte y la proyección
+MODO_HISTORICO = False
+DIAS = 30                               # días hacia atrás desde hoy
+EVENTOS_POR_DIA = 40                    # mensajes por día (entre 6:00 y 20:00)
+
 ZONA_CR = timezone(timedelta(hours=-6))
 TIPOS = ["normal", "vibracion", "golpe", "caida_libre", "inclinacion"]
 # Probabilidad de cada tipo según la ruta (así el reporte muestra diferencias)
@@ -34,7 +39,7 @@ def ruido(amplitud):
     return random.uniform(-amplitud, amplitud)
 
 
-def generar_evento():
+def generar_evento(momento=None):
     ruta = random.choice(list(RUTAS))
     tipo = random.choices(TIPOS, weights=RUTAS[ruta])[0]
     vibracion = inclinacion = 0
@@ -72,7 +77,7 @@ def generar_evento():
     return {
         "device_id": "caja-01",
         "ruta": ruta,
-        "timestamp": datetime.now(ZONA_CR).isoformat(timespec="seconds"),
+        "timestamp": (momento or datetime.now(ZONA_CR)).isoformat(timespec="seconds"),
         "origen": "simulado",
         "tipo_evento": tipo,
         "accel_g": accel,
@@ -108,9 +113,32 @@ def conectar_mqtt():
     return cliente
 
 
+def momentos_historicos():
+    """Fechas y horas ordenadas de los últimos DIAS días, entre 6:00 y 20:00."""
+    hoy = datetime.now(ZONA_CR).replace(hour=0, minute=0, second=0, microsecond=0)
+    lista = []
+    for dia in range(DIAS, 0, -1):
+        inicio = hoy - timedelta(days=dia)
+        for _ in range(EVENTOS_POR_DIA):
+            lista.append(inicio + timedelta(seconds=random.randint(6 * 3600, 20 * 3600)))
+    return sorted(lista)
+
+
 def main():
     cliente = conectar_mqtt() if USAR_MQTT else None
     try:
+        if MODO_HISTORICO:
+            with open("datos_simulados.jsonl", "w", encoding="utf-8") as archivo:
+                for numero, momento in enumerate(momentos_historicos(), 1):
+                    evento = generar_evento(momento)
+                    if random.random() < PROB_ERROR:
+                        evento = ensuciar(evento)
+                    mensaje = json.dumps(evento, ensure_ascii=False)
+                    archivo.write(mensaje + "\n")
+                    if cliente:
+                        cliente.publish(TOPIC, mensaje, qos=1).wait_for_publish(timeout=5)
+            print(f"Listo: {numero} mensajes de {DIAS} días en datos_simulados.jsonl")
+            return
         with open("datos_simulados.jsonl", "a", encoding="utf-8") as archivo:
             for numero in range(1, CANTIDAD + 1):
                 evento = generar_evento()
