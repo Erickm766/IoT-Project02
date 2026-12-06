@@ -1,0 +1,6 @@
+.env
+mosquitto/passwd
+__pycache__/
+*.log
+*.pem
+aws/CONEXION_PRIVADA.txt
