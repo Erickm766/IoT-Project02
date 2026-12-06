@@ -16,4 +16,4 @@ systemctl enable --now docker
 usermod -aG docker ubuntu
 
 mkdir -p /opt/iot-carga && chown ubuntu:ubuntu /opt/iot-carga
-echo "Servidor listo. Copiar la carpeta streaming/ a /opt/iot-carga y correr docker compose up -d" > /opt/iot-carga/LEEME.txt
+echo "Servidor listo. Copiar la carpeta flujo-datos/ a /opt/iot-carga y correr docker compose up -d" > /opt/iot-carga/LEEME.txt

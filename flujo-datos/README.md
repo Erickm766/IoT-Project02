@@ -17,7 +17,7 @@ MongoDB es el Staging Area: guarda los mensajes **tal como llegan** (con sus err
 4. `python -m pip install -r requirements.txt`
 5. En dos terminales: `python mqtt_a_kafka.py` y `python kafka_a_mongo.py`
 6. Probar: `python probar_publicar.py 20` (publica 20 eventos del simulador).
-7. Opcional: `python cargar_jsonl_a_mongo.py ../datos_simulados.jsonl` mete los 1200 datos de ejemplo.
+7. Opcional: `python cargar_jsonl_a_mongo.py ../datos/datos_simulados.jsonl` mete los 1200 datos de ejemplo.
 
 ## Datos de conexión (los valores reales se pasan por privado)
 

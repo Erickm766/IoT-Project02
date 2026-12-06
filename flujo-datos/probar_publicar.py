@@ -7,7 +7,8 @@ import sys
 import json
 import random
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path[:0] = [os.path.join(RAIZ, "simulador"), RAIZ]   # simulador/ o la raíz del repo
 import paho.mqtt.client as mqtt
 from dotenv import load_dotenv
 from simulador import generar_evento, ensuciar, PROB_ERROR, TOPIC

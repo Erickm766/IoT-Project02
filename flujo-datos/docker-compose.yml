@@ -1,5 +1,5 @@
 # Flujo en streaming: Mosquitto (MQTT) -> Kafka -> MongoDB
-# Uso: docker compose up -d   (desde la carpeta streaming/)
+# Uso: docker compose up -d   (desde la carpeta flujo-datos/)
 services:
   mosquitto:
     image: eclipse-mosquitto:2

@@ -1,6 +1,6 @@
 """Carga datos_simulados.jsonl directo a MongoDB, para que el ETL tenga datos de prueba.
 
-Uso: python cargar_jsonl_a_mongo.py ../datos_simulados.jsonl
+Uso: python cargar_jsonl_a_mongo.py ../datos/datos_simulados.jsonl
 """
 import os
 import sys
@@ -12,7 +12,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-ruta = sys.argv[1] if len(sys.argv) > 1 else "../datos_simulados.jsonl"
+if len(sys.argv) > 1:
+    ruta = sys.argv[1]
+else:
+    ruta = next(p for p in ("../datos/datos_simulados.jsonl", "../datos_simulados.jsonl") if os.path.exists(p))
 coleccion = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"))[
     os.getenv("MONGO_DATABASE", "iot_carga")][os.getenv("MONGO_COLLECTION", "eventos_crudos")]
 

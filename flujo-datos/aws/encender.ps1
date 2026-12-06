@@ -1,5 +1,5 @@
 # Enciende el servidor de AWS, muestra la IP nueva y deja entrar a tu IP actual a SSH y Mongo.
-# Uso (desde la carpeta streaming\aws):  powershell -ExecutionPolicy Bypass -File encender.ps1
+# Uso (desde la carpeta flujo-datos\aws):  powershell -ExecutionPolicy Bypass -File encender.ps1
 $id = "i-08fd998ee9fddfbe6"; $sg = "sg-0ec73ff9db9fb04ea"
 aws ec2 start-instances --instance-ids $id | Out-Null
 Write-Host "Encendiendo servidor..."
