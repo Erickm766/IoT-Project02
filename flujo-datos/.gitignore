@@ -4,3 +4,4 @@ __pycache__/
 *.log
 *.pem
 aws/CONEXION_PRIVADA.txt
+aws/ip_actual.txt
