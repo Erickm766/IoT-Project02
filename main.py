@@ -44,7 +44,7 @@ def sonido_suave():
 
 
 def sonido_fuerte():
-    """Sonido B: tono PWM (o pitidos rápidos si SONIDO_FUERTE = "pwm" )."""
+    """Sonido B: tono PWM (o pitidos rápidos si SONIDO_FUERTE = "pulsos")."""
     global pwm
     led.on()
     if SONIDO_FUERTE == "pwm" and pwm is None:
@@ -90,14 +90,6 @@ def calibrar():
     return {e: suma[e] / 50 for e in "xyz"}
 
 
-def angulo(a, b):
-    if magnitud(a) < 0.05:
-        return 0          # sin gravedad medible (caída libre)
-    punto = sum(a[e] * b[e] for e in "xyz")
-    coseno = punto / (magnitud(a) * magnitud(b))
-    return math.degrees(math.acos(max(-1, min(1, coseno))))
-
-
 def inclinaciones(a):
     """Ángulo de inclinación en X y en Y, en grados (respecto a la horizontal)."""
     en_x = math.degrees(math.atan2(a["x"], math.sqrt(a["y"] ** 2 + a["z"] ** 2)))
@@ -129,8 +121,11 @@ def conectar():
     if not wifi.isconnected():
         raise OSError("sin Wi-Fi")
     if not hora_ok:
-        ntptime.settime()
-        hora_ok = True
+        try:
+            ntptime.settime()
+            hora_ok = True
+        except Exception as error:
+            print("Aviso: no se pudo sincronizar hora (NTP):", error)
     nuevo = MQTTClient(DEVICE_ID, s.MQTT_HOST, port=s.MQTT_PORT,
                        user=s.MQTT_USER, password=s.MQTT_PASSWORD)
     nuevo.connect()

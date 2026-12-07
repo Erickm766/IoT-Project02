@@ -1,17 +1,26 @@
 """Simulador de la caja de carga crítica: inventa eventos y los publica por MQTT."""
+import argparse
 import json
 import os
 import random
 import time
 from datetime import datetime, timedelta, timezone
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(BASE_DIR, ".env"))
+    load_dotenv()
+except ImportError:
+    pass
+
 # ---------- CONFIGURACIÓN ----------
-USAR_MQTT = False       # Cambiar a True cuando Sebastián entregue los datos del bróker
+USAR_MQTT = False       # O usar: python simulador.py --mqtt
 BROKER = os.getenv("MQTT_HOST", "localhost")
 PUERTO = int(os.getenv("MQTT_PORT", "1883"))
 USUARIO = os.getenv("MQTT_USER")        # nunca escribir contraseñas en el código
 CLAVE = os.getenv("MQTT_PASSWORD")
-TOPIC = "carga/caja-01/eventos"         # confirmar con Sebastián
+TOPIC = os.getenv("MQTT_TOPIC", "carga/caja-01/eventos")
 CANTIDAD = 50                           # mensajes a generar
 PAUSA = 1                               # segundos entre mensajes
 PROB_ERROR = 0.10                       # 10 % de mensajes con problemas
@@ -20,6 +29,9 @@ PROB_ERROR = 0.10                       # 10 % de mensajes con problemas
 MODO_HISTORICO = False
 DIAS = 30                               # días hacia atrás desde hoy
 EVENTOS_POR_DIA = 40                    # mensajes por día (entre 6:00 y 20:00)
+
+RUTA_DATOS = os.path.join(BASE_DIR, "datos", "datos_simulados.jsonl")
+ARCHIVO_SALIDA = RUTA_DATOS if os.path.isdir(os.path.join(BASE_DIR, "datos")) else os.path.join(BASE_DIR, "datos_simulados.jsonl")
 
 ZONA_CR = timezone(timedelta(hours=-6))
 TIPOS = ["normal", "vibracion", "golpe", "caida_libre", "inclinacion"]
@@ -105,6 +117,8 @@ def ensuciar(evento):
 
 def conectar_mqtt():
     import paho.mqtt.client as mqtt
+    if BROKER == "localhost" and not USUARIO:
+        print("Aviso: usando MQTT en localhost sin usuario (revisa .env o variables de entorno).")
     cliente = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     if USUARIO:
         cliente.username_pw_set(USUARIO, CLAVE)
@@ -124,11 +138,17 @@ def momentos_historicos():
     return sorted(lista)
 
 
-def main():
-    cliente = conectar_mqtt() if USAR_MQTT else None
+def main(usar_mqtt=None, modo_historico=None, cantidad=None, pausa=None):
+    usar_mqtt = USAR_MQTT if usar_mqtt is None else usar_mqtt
+    modo_historico = MODO_HISTORICO if modo_historico is None else modo_historico
+    cantidad = CANTIDAD if cantidad is None else cantidad
+    pausa = PAUSA if pausa is None else pausa
+
+    cliente = conectar_mqtt() if usar_mqtt else None
     try:
-        if MODO_HISTORICO:
-            with open("datos_simulados.jsonl", "w", encoding="utf-8") as archivo:
+        if modo_historico:
+            numero = 0
+            with open(ARCHIVO_SALIDA, "w", encoding="utf-8") as archivo:
                 for numero, momento in enumerate(momentos_historicos(), 1):
                     evento = generar_evento(momento)
                     if random.random() < PROB_ERROR:
@@ -137,10 +157,10 @@ def main():
                     archivo.write(mensaje + "\n")
                     if cliente:
                         cliente.publish(TOPIC, mensaje, qos=1).wait_for_publish(timeout=5)
-            print(f"Listo: {numero} mensajes de {DIAS} días en datos_simulados.jsonl")
+            print(f"Listo: {numero} mensajes de {DIAS} días en {ARCHIVO_SALIDA}")
             return
-        with open("datos_simulados.jsonl", "a", encoding="utf-8") as archivo:
-            for numero in range(1, CANTIDAD + 1):
+        with open(ARCHIVO_SALIDA, "a", encoding="utf-8") as archivo:
+            for numero in range(1, cantidad + 1):
                 evento = generar_evento()
                 if random.random() < PROB_ERROR:
                     evento = ensuciar(evento)
@@ -149,7 +169,7 @@ def main():
                 archivo.write(mensaje + "\n")
                 if cliente:
                     cliente.publish(TOPIC, mensaje, qos=1).wait_for_publish(timeout=5)
-                time.sleep(PAUSA)
+                time.sleep(pausa)
     except KeyboardInterrupt:
         print("\nSimulación detenida.")
     finally:
@@ -159,4 +179,15 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Simulador de eventos de carga crítica.")
+    parser.add_argument("--mqtt", action="store_true", help="Publica los eventos al bróker MQTT.")
+    parser.add_argument("--historico", action="store_true", help="Genera el lote histórico en JSONL.")
+    parser.add_argument("--cantidad", type=int, help="Cantidad de mensajes en modo en vivo.")
+    parser.add_argument("--pausa", type=float, help="Segundos entre mensajes en modo en vivo.")
+    args = parser.parse_args()
+    main(
+        usar_mqtt=True if args.mqtt else None,
+        modo_historico=True if args.historico else None,
+        cantidad=args.cantidad,
+        pausa=args.pausa,
+    )

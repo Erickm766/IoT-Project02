@@ -27,21 +27,22 @@ Los dos orígenes envían el **mismo formato de mensaje** y se distinguen por el
 
 ## Estructura del repositorio
 
-| Carpeta | Contenido |
+| Ruta | Contenido |
 |---|---|
-| `maqueta/` | Código de la maqueta virtual en Tinkercad |
-| `esp32/` | Código del dispositivo físico (MicroPython) |
-| `simulador/` | Simulador de datos en Python |
-| `datos/` | Datos simulados de ejemplo (`datos_simulados.jsonl`) |
+| `main.py`, `pruebas.py`, `secretos.py` | Código del dispositivo físico (MicroPython en ESP32) |
+| `simulador.py` | Simulador de datos en Python |
+| `datos_simulados.jsonl` | Datos simulados de ejemplo (1 200 mensajes) |
+| `flujo-datos/` | Infraestructura y puentes en AWS (`Mosquitto → Kafka → MongoDB`) |
 
 Archivos principales:
 
 | Archivo | Para qué sirve | Dónde se ejecuta |
 |---|---|---|
-| `esp32/main.py` | Programa de la caja: lee el sensor, activa alarmas y publica eventos | En el ESP32 |
-| `esp32/pruebas.py` | Prueba LED, buzzer y MPU6050 antes de usar `main.py` | En el ESP32, desde Thonny |
-| `esp32/secretos.py` | Datos de Wi-Fi y MQTT | En el ESP32 (**subir siempre vacío**) |
-| `simulador/simulador.py` | Genera eventos de caída libre, vibración, golpe e inclinación, con errores a propósito | En una computadora, con Python |
+| `main.py` | Programa de la caja: lee el sensor, activa alarmas y publica eventos | En el ESP32 |
+| `pruebas.py` | Prueba LED, buzzer y MPU6050 antes de usar `main.py` | En el ESP32, desde Thonny |
+| `secretos.py` | Datos de Wi-Fi y MQTT | En el ESP32 (**subir siempre vacío a GitHub**) |
+| `simulador.py` | Genera eventos de caída libre, vibración, golpe e inclinación, con errores a propósito | En una computadora, con Python |
+| `flujo-datos/` | Contenedores Docker, puentes `mqtt_a_kafka.py` / `kafka_a_mongo.py` y scripts de prueba | En AWS EC2 / computadora |
 
 ## Hardware
 
@@ -75,7 +76,7 @@ Archivos principales:
 
 1. Instalar [Thonny](https://thonny.org/) y conectar el ESP32 por USB.
 2. Elegir abajo a la derecha **MicroPython (ESP32)** y el puerto COM. Si la placa no tiene MicroPython, usar *Install or update MicroPython* (familia ESP32, variante ESP32 / WROOM).
-3. Abrir `esp32/pruebas.py` y presionar **F5** para verificar los componentes.
+3. Abrir `pruebas.py` y presionar **F5** para verificar los componentes.
 4. Para la caja, guardar `main.py` y `secretos.py` **en el dispositivo MicroPython** y ejecutar `main.py`.
 5. Esperar a que diga `Sistema listo` **sin mover la caja**: en ese momento toma su posición de referencia.
 
@@ -84,13 +85,13 @@ En `main.py`, `USAR_WIFI = False` solo muestra los eventos en la consola. Para e
 ### Simulador
 
 ```
-pip install paho-mqtt
-python simulador/simulador.py
+pip install paho-mqtt python-dotenv
+python simulador.py
 ```
 
 - Con `USAR_MQTT = False` (por defecto) solo muestra y guarda los mensajes.
-- Con `MODO_HISTORICO = True` genera varios días de datos en `datos_simulados.jsonl`, sin esperas.
-- Para publicar en el bróker, definir `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER` y `MQTT_PASSWORD` como variables de entorno y poner `USAR_MQTT = True`.
+- Con `MODO_HISTORICO = True` (o `--historico`) genera varios días de datos en `datos_simulados.jsonl`, sin esperas.
+- Para publicar en el bróker, copiar `.env.example` como `.env` con las credenciales reales (o definir `MQTT_HOST`, `MQTT_PORT`, `MQTT_USER` y `MQTT_PASSWORD` en el entorno) y ejecutar `python simulador.py --mqtt` (o poner `USAR_MQTT = True`).
 
 ## Cuándo suena la alarma
 
@@ -139,15 +140,15 @@ Si el ESP32 no tiene Wi-Fi o no pudo sincronizar la hora, `timestamp` va como `n
 
 ## Datos simulados
 
-`datos/datos_simulados.jsonl` contiene 1 200 mensajes de 30 días en tres rutas. Cerca del 10 % trae **errores a propósito** (campos faltantes o nulos, texto sucio, valores imposibles y datos contradictorios) para probar la limpieza del ETL. Las diferencias entre rutas las define el simulador, así que **no son datos reales**.
+`datos_simulados.jsonl` contiene 1 200 mensajes de 30 días en tres rutas. Cerca del 10 % trae **errores a propósito** (campos faltantes o nulos, texto sucio, valores imposibles y datos contradictorios) para probar la limpieza del ETL. Las diferencias entre rutas las define el simulador, así que **no son datos reales**.
 
 ## Estado del proyecto
 
-- [x] Maqueta virtual en Tinkercad
+- [x] Maqueta virtual en Tinkercad (por subir al repositorio)
 - [x] Montaje del artefacto y código del ESP32
 - [x] Simulador en Python y datos de ejemplo
-- [ ] Conexión del ESP32 y el simulador al bróker MQTT
-- [ ] Flujo MQTT → Kafka → MongoDB
+- [x] Flujo MQTT → Kafka → MongoDB en AWS (probado con simulador en `flujo-datos/`)
+- [ ] Conexión del ESP32 físico al bróker MQTT (`origen: "real"`)
 - [ ] ETL a MySQL / PostgreSQL
 - [ ] Reporte en Power BI
 - [ ] Prueba completa del sistema
@@ -161,4 +162,8 @@ Si el ESP32 no tiene Wi-Fi o no pudo sincronizar la hora, `timestamp` va como `n
 - Los umbrales no se validaron en condiciones reales de transporte.
 
 ## Seguridad
+
+- **Credenciales fuera de GitHub:** los archivos `.env` y `flujo-datos/mosquitto/passwd` están ignorados por `.gitignore`; `secretos.py` debe mantenerse vacío en el repositorio y completarse únicamente en el ESP32 o en local sin subirlo.
+- **Autenticación en Mosquitto y MongoDB:** el bróker MQTT deshabilita conexiones anónimas (`allow_anonymous false`) y MongoDB requiere usuario y contraseña.
+- **Puertos restringidos en AWS:** solo el puerto `1883` (MQTT) está abierto para los dispositivos; `22` (SSH) y `27017` (MongoDB) se restringen a las IPs del equipo, y Kafka (`9092`) permanece interno en el servidor.
 
