@@ -1,7 +1,7 @@
-# NO subir este archivo a GitHub con datos reales
+
 WIFI_NOMBRE = ""
 WIFI_CLAVE = ""
-MQTT_HOST = ""
+MQTT_HOST = "67.202.9.52"
 MQTT_PORT = 1883
-MQTT_USER = None
-MQTT_PASSWORD = None
+MQTT_USER = "iotcarga"
+MQTT_PASSWORD = "NKehpDUwMQdCcNxv"
